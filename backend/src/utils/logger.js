@@ -1,31 +1,43 @@
-const fs = require('fs');
-const path = require('path');
-const winston = require('winston');
+const fs = require("fs");
+const path = require("path");
+const winston = require("winston");
 
 const transports = [];
 
 // Vercel's deployment filesystem is read-only; use console logs there.
 if (!process.env.VERCEL) {
-  const logDir = path.resolve(__dirname, '../../logs');
+  const logDir = path.resolve(__dirname, "../../logs");
   fs.mkdirSync(logDir, { recursive: true });
-  transports.push(new winston.transports.File({ filename: path.join(logDir, 'app.log') }));
-  transports.push(new winston.transports.File({ filename: path.join(logDir, 'error.log'), level: 'error' }));
+  transports.push(
+    new winston.transports.File({ filename: path.join(logDir, "app.log") }),
+  );
+  transports.push(
+    new winston.transports.File({
+      filename: path.join(logDir, "error.log"),
+      level: "error",
+    }),
+  );
 }
 
-if (process.env.NODE_ENV !== 'test') {
-  transports.push(new winston.transports.Console({
-    format: winston.format.combine(winston.format.timestamp(), winston.format.simple())
-  }));
+if (process.env.NODE_ENV !== "test") {
+  transports.push(
+    new winston.transports.Console({
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.simple(),
+      ),
+    }),
+  );
 }
 
 const logger = winston.createLogger({
-  level: 'info',
+  level: "info",
   format: winston.format.combine(
     winston.format.timestamp(),
     winston.format.errors({ stack: true }),
-    winston.format.json()
+    winston.format.json(),
   ),
-  transports
+  transports,
 });
 
 module.exports = logger;

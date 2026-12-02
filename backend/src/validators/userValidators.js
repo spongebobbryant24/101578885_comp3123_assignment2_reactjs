@@ -9,6 +9,7 @@ const signupValidation = [
     .isEmail().withMessage('Email must be valid').bail().normalizeEmail(),
   body('password').isString().withMessage('Password is required').bail()
     .isLength({ min: 8, max: 72 }).withMessage('Password must be 8-72 characters')
+    .custom((value) => Buffer.byteLength(value, 'utf8') <= 72).withMessage('Password must be at most 72 UTF-8 bytes')
     .matches(/[A-Z]/).withMessage('Password requires an uppercase letter')
     .matches(/[a-z]/).withMessage('Password requires a lowercase letter')
     .matches(/[0-9]/).withMessage('Password requires a digit')

@@ -33,4 +33,8 @@ const login = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { signup, login };
+const me = (req, res) => res.status(200).json({
+  success: true,
+  data: { user: { _id: req.user.id, username: req.user.username, email: req.user.email } }
+});
+module.exports = { signup, login, me };

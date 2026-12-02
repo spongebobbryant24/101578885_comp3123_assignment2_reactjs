@@ -13,6 +13,15 @@ function errorHandler(error, req, res, _next) {
 
   if (error.type === 'entity.parse.failed' && error instanceof SyntaxError) {
     status = 400; code = 'INVALID_JSON'; message = 'Malformed JSON request body'; details = undefined;
+  } else if (error.type === 'entity.too.large') {
+    status = 413; code = 'BODY_TOO_LARGE'; message = 'Request body is too large'; details = undefined;
+  } else if (error.name === 'MulterError') {
+    status = error.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    code = error.code === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'INVALID_UPLOAD';
+    message = error.code === 'LIMIT_FILE_SIZE' ? 'Profile picture must be 2 MB or smaller' : 'Upload one profile_picture image and the allowed employee fields only';
+    details = undefined;
+  } else if (error.code === 'ENOENT' && req.path.startsWith('/uploads/')) {
+    status = 404; code = 'PICTURE_NOT_FOUND'; message = 'Picture not found'; details = undefined;
   } else if (error.code === 11000) {
     status = 409; code = 'DUPLICATE_RESOURCE';
     const fields = Object.keys(error.keyPattern || {});

@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const logger = require('../utils/logger');
 const AppError = require('../utils/AppError');
@@ -20,12 +21,12 @@ module.exports = asyncHandler(async (req, _res, next) => {
     throw new AppError(401, expired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN', expired ? 'Token has expired' : 'Invalid token');
   }
 
-  if (!payload.sub || typeof payload.sub !== 'string') {
+  if (!payload.sub || typeof payload.sub !== 'string' || !mongoose.isObjectIdOrHexString(payload.sub) || !Number.isFinite(payload.exp)) {
     throw new AppError(401, 'INVALID_TOKEN', 'Invalid token');
   }
   const user = await User.findById(payload.sub);
   if (!user) throw new AppError(401, 'INVALID_TOKEN', 'Token user no longer exists');
 
-  req.user = { id: user._id.toString() };
+  req.user = { id: user._id.toString(), username: user.username, email: user.email };
   next();
 });

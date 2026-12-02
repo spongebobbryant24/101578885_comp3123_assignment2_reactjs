@@ -5,7 +5,7 @@ async function connectDatabase() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error('MONGODB_URI is required');
   // Enforce the exact database name specified in the assignment.
-  await mongoose.connect(uri, { dbName: 'comp3123_assignment1', serverSelectionTimeoutMS: 10000 });
+  await mongoose.connect(uri, { dbName: 'comp3123_assignment2', serverSelectionTimeoutMS: 10000 });
   logger.info('MongoDB connected', { database: mongoose.connection.name });
 }
 

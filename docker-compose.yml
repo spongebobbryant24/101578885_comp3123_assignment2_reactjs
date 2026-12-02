@@ -1,0 +1,94 @@
+name: comp3123-assignment2-101578885
+
+services:
+  mongo:
+    image: mongo:7.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Run npm run setup first}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Run npm run setup first}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:?Run npm run setup first}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Run npm run setup first}
+    volumes:
+      - mongo-data:/data/db
+      - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/employee-app.js:ro
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'mongosh --quiet --username "$${MONGO_INITDB_ROOT_USERNAME}" --password "$${MONGO_INITDB_ROOT_PASSWORD}" --authenticationDatabase admin --eval "db.adminCommand({ ping: 1 }).ok"',
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  mongo-express:
+    image: mongo-express:1.0.2
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongo:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH_ENABLED: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USERNAME:?Run npm run setup first}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:?Run npm run setup first}
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PORT:-5000}:${PORT:-5000}"
+    environment:
+      NODE_ENV: production
+      PORT: ${PORT:-5000}
+      MONGODB_URI: ${MONGODB_URI:?Run npm run setup first}
+      JWT_SECRET: ${JWT_SECRET:?Run npm run setup first}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Run npm run setup first}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-30}
+      API_RATE_LIMIT_MAX: ${API_RATE_LIMIT_MAX:-200}
+      TRUST_PROXY_HOPS: 0
+    volumes:
+      - employee-pictures:/app/uploads
+      - application-logs:/app/logs
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          'fetch("http://127.0.0.1:"+process.env.PORT+"/health").then(async r=>{const b=await r.json();process.exit(r.ok&&b.database==="connected"?0:1)}).catch(()=>process.exit(1))',
+        ]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5000}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      test: [CMD, wget, --quiet, --tries=1, --spider, http://127.0.0.1/]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  employee-pictures:
+  application-logs:

@@ -1,0 +1,16 @@
+{
+  "name": "101578885_comp3123_assignment2_reactjs",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "package": "node scripts/package.mjs",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "test:integration": "npm --prefix backend run test:integration",
+    "test:fullstack": "node scripts/run-fullstack-tests.cjs",
+    "build": "npm --prefix frontend run build"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}
